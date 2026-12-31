@@ -6,7 +6,7 @@ import PublicLayout from '../layouts/PublicLayout'
 import HomePage from '../../features/home/pages/HomePage'
 import CoursesPage from '../../features/courses/pages/CoursesPage'
 import CourseDetailsPage from '../../features/courses/pages/CourseDetailsPage'
-
+import InstructorProfilePage from '../../features/instructors/pages/InstructorProfilePage'
 import ComingSoon from '../../components/common/ComingSoon'
 
 export const publicRoutes = [
@@ -24,6 +24,10 @@ export const publicRoutes = [
       {
         path: '/courses/:slug',
         element: <CourseDetailsPage />,
+      },
+      {
+        path: '/instructors/:slug',
+        element: <InstructorProfilePage />,
       },
       {
         path: '/login',
