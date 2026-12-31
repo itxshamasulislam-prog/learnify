@@ -1,27 +1,39 @@
 
 import { Navigate } from 'react-router-dom'
+
+import PublicLayout from '../layouts/PublicLayout'
+
+import HomePage from '../../features/home/pages/HomePage'
+import CoursesPage from '../../features/courses/pages/CoursesPage'
+import CourseDetailsPage from '../../features/courses/pages/CourseDetailsPage'
+
 import ComingSoon from '../../components/common/ComingSoon'
 
 export const publicRoutes = [
   {
-    path: '/',
-    element: <ComingSoon title="Welcome to Learnify" />,
-  },
-  {
-    path: '/courses',
-    element: <ComingSoon title="Explore Courses" />,
-  },
-  {
-    path: '/courses/:slug',
-    element: <ComingSoon title="Course Details" />,
-  },
-  {
-    path: '/login',
-    element: <ComingSoon title="Login to Learnify" />,
-  },
-  {
-    path: '/register',
-    element: <ComingSoon title="Create Your Account" />,
+    element: <PublicLayout />,
+    children: [
+      {
+        path: '/',
+        element: <HomePage />,
+      },
+      {
+        path: '/courses',
+        element: <CoursesPage />,
+      },
+      {
+        path: '/courses/:slug',
+        element: <CourseDetailsPage />,
+      },
+      {
+        path: '/login',
+        element: <ComingSoon title="Login to Learnify" />,
+      },
+      {
+        path: '/register',
+        element: <ComingSoon title="Create Your Account" />,
+      },
+    ],
   },
   {
     path: '*',
