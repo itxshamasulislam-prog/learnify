@@ -1,0 +1,175 @@
+
+export const studentQuizResults = [
+  {
+    id: 'result-1',
+    quizId: 'quiz-react-basics',
+    courseSlug: 'complete-react-developer',
+    courseTitle: 'Complete React Developer Course',
+    quizTitle: 'React Fundamentals Assessment',
+    category: 'Web Development',
+    score: 85,
+    totalQuestions: 10,
+    correctAnswers: 8,
+    incorrectAnswers: 2,
+    passingScore: 60,
+    status: 'passed',
+    attemptedAt: '2026-12-28',
+    duration: '12 min',
+    questions: [
+      {
+        id: 1,
+        question: 'What is React primarily used for?',
+        selectedAnswer: 'Building user interfaces',
+        correctAnswer: 'Building user interfaces',
+        isCorrect: true,
+        explanation:
+          'React is a JavaScript library used to build interactive user interfaces.',
+      },
+      {
+        id: 2,
+        question: 'Which hook is used to manage state in a functional component?',
+        selectedAnswer: 'useEffect',
+        correctAnswer: 'useState',
+        isCorrect: false,
+        explanation:
+          'useState lets a functional component store and update local state.',
+      },
+      {
+        id: 3,
+        question: 'What is JSX?',
+        selectedAnswer: 'A syntax extension for JavaScript',
+        correctAnswer: 'A syntax extension for JavaScript',
+        isCorrect: true,
+        explanation:
+          'JSX is a syntax extension that lets you write HTML-like markup in JavaScript.',
+      },
+      {
+        id: 4,
+        question: 'Which prop helps React identify list items?',
+        selectedAnswer: 'className',
+        correctAnswer: 'key',
+        isCorrect: false,
+        explanation:
+          'The key prop helps React identify which list items have changed, been added, or removed.',
+      },
+      {
+        id: 5,
+        question: 'Which hook is used for side effects?',
+        selectedAnswer: 'useEffect',
+        correctAnswer: 'useEffect',
+        isCorrect: true,
+        explanation:
+          'useEffect is used to synchronize a component with external systems and handle side effects.',
+      },
+    ],
+  },
+  {
+    id: 'result-2',
+    quizId: 'quiz-js-advanced',
+    courseSlug: 'javascript-for-beginners',
+    courseTitle: 'JavaScript for Beginners',
+    quizTitle: 'JavaScript Core Concepts',
+    category: 'Programming',
+    score: 92,
+    totalQuestions: 12,
+    correctAnswers: 11,
+    incorrectAnswers: 1,
+    passingScore: 60,
+    status: 'passed',
+    attemptedAt: '2026-12-24',
+    duration: '15 min',
+    questions: [
+      {
+        id: 1,
+        question: 'Which keyword declares a block-scoped variable?',
+        selectedAnswer: 'let',
+        correctAnswer: 'let',
+        isCorrect: true,
+        explanation: 'The let keyword declares a block-scoped variable.',
+      },
+      {
+        id: 2,
+        question: 'What does === compare?',
+        selectedAnswer: 'Value and type',
+        correctAnswer: 'Value and type',
+        isCorrect: true,
+        explanation:
+          'Strict equality checks whether two values are equal without performing type conversion.',
+      },
+    ],
+  },
+  {
+    id: 'result-3',
+    quizId: 'quiz-uiux-basics',
+    courseSlug: 'ui-ux-design-masterclass',
+    courseTitle: 'UI/UX Design Masterclass',
+    quizTitle: 'User Research and Design',
+    category: 'UI/UX Design',
+    score: 45,
+    totalQuestions: 10,
+    correctAnswers: 4,
+    incorrectAnswers: 6,
+    passingScore: 60,
+    status: 'failed',
+    attemptedAt: '2026-12-20',
+    duration: '10 min',
+    questions: [
+      {
+        id: 1,
+        question: 'What is the main goal of user research?',
+        selectedAnswer: 'To understand user needs',
+        correctAnswer: 'To understand user needs',
+        isCorrect: true,
+        explanation:
+          'User research helps designers understand user needs, behaviors, and challenges.',
+      },
+      {
+        id: 2,
+        question: 'What does UX stand for?',
+        selectedAnswer: 'User Extension',
+        correctAnswer: 'User Experience',
+        isCorrect: false,
+        explanation: 'UX stands for User Experience.',
+      },
+    ],
+  },
+  {
+    id: 'result-4',
+    quizId: 'quiz-python-data',
+    courseSlug: 'python-for-data-science',
+    courseTitle: 'Python for Data Science',
+    quizTitle: 'Python Data Handling',
+    category: 'Data Science',
+    score: 76,
+    totalQuestions: 10,
+    correctAnswers: 8,
+    incorrectAnswers: 2,
+    passingScore: 60,
+    status: 'passed',
+    attemptedAt: '2026-12-16',
+    duration: '18 min',
+    questions: [
+      {
+        id: 1,
+        question: 'Which data structure stores key-value pairs in Python?',
+        selectedAnswer: 'Dictionary',
+        correctAnswer: 'Dictionary',
+        isCorrect: true,
+        explanation:
+          'A Python dictionary stores data as key-value pairs.',
+      },
+      {
+        id: 2,
+        question: 'Which library is commonly used for numerical arrays?',
+        selectedAnswer: 'NumPy',
+        correctAnswer: 'NumPy',
+        isCorrect: true,
+        explanation:
+          'NumPy provides support for multidimensional arrays and numerical operations.',
+      },
+    ],
+  },
+]
+
+export const getQuizResultById = (resultId) =>
+  studentQuizResults.find((result) => result.id === resultId)
