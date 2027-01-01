@@ -1,5 +1,4 @@
-
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
   BookOpen,
@@ -8,7 +7,6 @@ import {
   Plus,
   Video,
 } from 'lucide-react'
-
 import { Link, useParams } from 'react-router-dom'
 
 import { instructorCourses } from '../../../data/instructorDashboard'
@@ -20,6 +18,10 @@ import LessonForm from '../components/curriculum/LessonForm'
 function InstructorCurriculumPage() {
   const { slug } = useParams()
 
+  return <InstructorCurriculumContent key={slug} slug={slug} />
+}
+
+function InstructorCurriculumContent({ slug }) {
   const course = instructorCourses.find((item) => item.slug === slug)
 
   const [sections, setSections] = useState(() =>
@@ -29,15 +31,6 @@ function InstructorCurriculumPage() {
   const [activeSectionId, setActiveSectionId] = useState(null)
   const [editingLesson, setEditingLesson] = useState(null)
   const [isLessonFormOpen, setIsLessonFormOpen] = useState(false)
-
-  useEffect(() => {
-    setSections(
-      JSON.parse(JSON.stringify(initialCurriculum[slug] || [])),
-    )
-    setActiveSectionId(null)
-    setEditingLesson(null)
-    setIsLessonFormOpen(false)
-  }, [slug])
 
   const totalLessons = useMemo(
     () =>
@@ -124,6 +117,12 @@ function InstructorCurriculumPage() {
     setIsLessonFormOpen(true)
   }
 
+  const closeLessonForm = () => {
+    setIsLessonFormOpen(false)
+    setEditingLesson(null)
+    setActiveSectionId(null)
+  }
+
   const saveLesson = (lessonData) => {
     setSections((previous) =>
       previous.map((section) => {
@@ -153,9 +152,7 @@ function InstructorCurriculumPage() {
       }),
     )
 
-    setIsLessonFormOpen(false)
-    setEditingLesson(null)
-    setActiveSectionId(null)
+    closeLessonForm()
   }
 
   const deleteLesson = (sectionId, lessonId) => {
@@ -225,7 +222,6 @@ function InstructorCurriculumPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-7 pb-10">
-      {/* Page Header */}
       <div>
         <Link
           to="/instructor/courses"
@@ -271,7 +267,6 @@ function InstructorCurriculumPage() {
         </div>
       </div>
 
-      {/* Curriculum Statistics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-border bg-white p-5">
           <div className="flex items-center gap-3 text-brand-600">
@@ -316,7 +311,6 @@ function InstructorCurriculumPage() {
         </div>
       </div>
 
-      {/* Course Content */}
       <section className="space-y-4">
         <div>
           <h2 className="text-lg font-bold text-heading">
@@ -376,16 +370,11 @@ function InstructorCurriculumPage() {
         )}
       </section>
 
-      {/* Lesson Form Modal */}
       {isLessonFormOpen && (
         <LessonForm
           lesson={editingLesson}
           onSave={saveLesson}
-          onClose={() => {
-            setIsLessonFormOpen(false)
-            setEditingLesson(null)
-            setActiveSectionId(null)
-          }}
+          onClose={closeLessonForm}
         />
       )}
     </div>

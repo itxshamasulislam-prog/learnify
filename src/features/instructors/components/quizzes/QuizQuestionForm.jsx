@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Plus, Trash2, X } from 'lucide-react'
 
 const createEmptyQuestion = () => ({
@@ -13,25 +12,21 @@ export default function QuizQuestionForm({
   onSave,
   onClose,
 }) {
-  const [formData, setFormData] = useState(createEmptyQuestion)
-
-  useEffect(() => {
-    if (question) {
-      setFormData({
-        question: question.question,
-        options: [...question.options],
-        correctAnswer: question.correctAnswer,
-      })
-    } else {
-      setFormData(createEmptyQuestion())
-    }
-  }, [question])
+  const [formData, setFormData] = useState(() =>
+    question
+      ? {
+          question: question.question,
+          options: [...question.options],
+          correctAnswer: question.correctAnswer,
+        }
+      : createEmptyQuestion(),
+  )
 
   const updateOption = (index, value) => {
     setFormData((prev) => ({
       ...prev,
       options: prev.options.map((option, optionIndex) =>
-        optionIndex === index ? value : option
+        optionIndex === index ? value : option,
       ),
     }))
   }
@@ -50,7 +45,9 @@ export default function QuizQuestionForm({
 
     setFormData((prev) => ({
       ...prev,
-      options: prev.options.filter((_, optionIndex) => optionIndex !== index),
+      options: prev.options.filter(
+        (_, optionIndex) => optionIndex !== index,
+      ),
       correctAnswer:
         prev.correctAnswer === index
           ? 0
@@ -64,7 +61,9 @@ export default function QuizQuestionForm({
     event.preventDefault()
 
     const trimmedQuestion = formData.question.trim()
-    const trimmedOptions = formData.options.map((option) => option.trim())
+    const trimmedOptions = formData.options.map((option) =>
+      option.trim(),
+    )
 
     if (!trimmedQuestion || trimmedOptions.some((option) => !option)) {
       return
@@ -85,6 +84,7 @@ export default function QuizQuestionForm({
             <h2 className="text-xl font-semibold text-heading">
               {question ? 'Edit Question' : 'Add Question'}
             </h2>
+
             <p className="mt-1 text-sm text-muted">
               Create a multiple-choice question for your quiz.
             </p>

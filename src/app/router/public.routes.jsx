@@ -5,6 +5,15 @@ import { Navigate } from 'react-router-dom'
 import PublicLayout from '../layouts/PublicLayout'
 import StudentLayout from '../../features/students/layouts/StudentLayout'
 import InstructorLayout from '../../features/instructors/layouts/InstructorLayout'
+import AdminLayout from '../../features/admin/layouts/AdminLayout'
+
+// Authentication
+import RequireRole from '../../features/auth/components/RequireRole'
+import LoginPage from '../../features/auth/pages/LoginPage'
+import RegisterPage from '../../features/auth/pages/RegisterPage'
+import ForgotPasswordPage from '../../features/auth/pages/ForgotPasswordPage'
+import ResetPasswordPage from '../../features/auth/pages/ResetPasswordPage'
+import VerifyEmailPage from '../../features/auth/pages/VerifyEmailPage'
 
 // Public Pages
 import HomePage from '../../features/home/pages/HomePage'
@@ -33,8 +42,9 @@ import InstructorCurriculumPage from '../../features/instructors/pages/Instructo
 import InstructorQuizBuilderPage from '../../features/instructors/pages/InstructorQuizBuilderPage'
 import InstructorEnrollmentsPage from '../../features/instructors/pages/InstructorEnrollmentsPage'
 import InstructorReviewsPage from '../../features/instructors/pages/InstructorReviewsPage'
-// Shared Components
-import ComingSoon from '../../components/common/ComingSoon'
+
+// Admin Pages
+import AdminDashboardPage from '../../features/admin/pages/AdminDashboardPage'
 
 export const publicRoutes = [
   // Public Website Routes
@@ -57,15 +67,29 @@ export const publicRoutes = [
         path: '/instructors/:slug',
         element: <InstructorProfilePage />,
       },
-      {
-        path: '/login',
-        element: <ComingSoon title="Login to Learnify" />,
-      },
-      {
-        path: '/register',
-        element: <ComingSoon title="Create Your Account" />,
-      },
     ],
+  },
+
+  // Authentication Routes
+  {
+    path: '/login',
+    element: <LoginPage />,
+  },
+  {
+    path: '/register',
+    element: <RegisterPage />,
+  },
+  {
+    path: '/forgot-password',
+    element: <ForgotPasswordPage />,
+  },
+  {
+    path: '/reset-password',
+    element: <ResetPasswordPage />,
+  },
+  {
+    path: '/verify-email',
+    element: <VerifyEmailPage />,
   },
 
   // Student Dashboard Routes
@@ -126,33 +150,53 @@ export const publicRoutes = [
         element: <InstructorDashboardPage />,
       },
       {
-         path: 'courses',
+        path: 'courses',
         element: <InstructorCoursesPage />,
       },
       {
-      path: 'courses/create',
-       element: <InstructorCreateCoursePage />,
-     },
-     {
-      path: 'courses/:slug/edit',
-      element: <InstructorEditCoursePage />,
-     },
-     {
-      path: 'courses/:slug/curriculum',
-       element: <InstructorCurriculumPage />,
-     },
-     {
-  path: 'courses/:slug/quizzes',
-  element: <InstructorQuizBuilderPage />,
-},
-{
-  path: 'enrollments',
-  element: <InstructorEnrollmentsPage />,
-},
-{
-  path: 'reviews',
-  element: <InstructorReviewsPage />,
-},
+        path: 'courses/create',
+        element: <InstructorCreateCoursePage />,
+      },
+      {
+        path: 'courses/:slug/edit',
+        element: <InstructorEditCoursePage />,
+      },
+      {
+        path: 'courses/:slug/curriculum',
+        element: <InstructorCurriculumPage />,
+      },
+      {
+        path: 'courses/:slug/quizzes',
+        element: <InstructorQuizBuilderPage />,
+      },
+      {
+        path: 'enrollments',
+        element: <InstructorEnrollmentsPage />,
+      },
+      {
+        path: 'reviews',
+        element: <InstructorReviewsPage />,
+      },
+    ],
+  },
+
+  // Admin Dashboard Routes
+  {
+    path: '/admin',
+    element: (
+      <RequireRole allowedRoles={['admin']}>
+        <AdminLayout />
+      </RequireRole>
+    ),
+    children: [
+      {
+        index: true,
+        element: <Navigate to="/admin/dashboard" replace />,
+      },
+      {
+        path: 'dashboard',
+        element: <AdminDashboardPage />,
+      },
     ],
   },
 

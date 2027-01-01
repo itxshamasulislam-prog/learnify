@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { X } from 'lucide-react'
 
 const emptyQuiz = {
@@ -10,20 +9,17 @@ const emptyQuiz = {
 }
 
 export default function QuizForm({ quiz, onSave, onClose }) {
-  const [formData, setFormData] = useState(emptyQuiz)
-
-  useEffect(() => {
-    setFormData(
-      quiz
-        ? {
-            title: quiz.title,
-            description: quiz.description,
-            timeLimit: quiz.timeLimit,
-            passingScore: quiz.passingScore,
-          }
-        : emptyQuiz
-    )
-  }, [quiz])
+  const [formData, setFormData] = useState(() => ({
+    ...emptyQuiz,
+    ...(quiz
+      ? {
+          title: quiz.title,
+          description: quiz.description,
+          timeLimit: quiz.timeLimit,
+          passingScore: quiz.passingScore,
+        }
+      : {}),
+  }))
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -45,6 +41,7 @@ export default function QuizForm({ quiz, onSave, onClose }) {
             <h2 className="text-xl font-semibold text-heading">
               {quiz ? 'Edit Quiz' : 'Create Quiz'}
             </h2>
+
             <p className="mt-1 text-sm text-muted">
               Configure your quiz details.
             </p>
@@ -65,6 +62,7 @@ export default function QuizForm({ quiz, onSave, onClose }) {
             <label className="mb-2 block text-sm font-medium text-heading">
               Quiz Title
             </label>
+
             <input
               type="text"
               value={formData.title}
@@ -84,6 +82,7 @@ export default function QuizForm({ quiz, onSave, onClose }) {
             <label className="mb-2 block text-sm font-medium text-heading">
               Description
             </label>
+
             <textarea
               value={formData.description}
               onChange={(event) =>
@@ -103,6 +102,7 @@ export default function QuizForm({ quiz, onSave, onClose }) {
               <label className="mb-2 block text-sm font-medium text-heading">
                 Time Limit (minutes)
               </label>
+
               <input
                 type="number"
                 min="1"
@@ -123,6 +123,7 @@ export default function QuizForm({ quiz, onSave, onClose }) {
               <label className="mb-2 block text-sm font-medium text-heading">
                 Passing Score (%)
               </label>
+
               <input
                 type="number"
                 min="1"
