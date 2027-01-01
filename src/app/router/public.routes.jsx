@@ -4,6 +4,7 @@ import { Navigate } from 'react-router-dom'
 // Layouts
 import PublicLayout from '../layouts/PublicLayout'
 import StudentLayout from '../../features/students/layouts/StudentLayout'
+import InstructorLayout from '../../features/instructors/layouts/InstructorLayout'
 
 // Public Pages
 import HomePage from '../../features/home/pages/HomePage'
@@ -22,6 +23,16 @@ import StudentSettingsPage from '../../features/students/pages/StudentSettingsPa
 import StudentQuizResultsPage from '../../features/students/pages/StudentQuizResultsPage'
 import QuizResultDetailsPage from '../../features/students/pages/QuizResultDetailsPage'
 import StudentNotificationsPage from '../../features/students/pages/StudentNotificationsPage'
+
+// Instructor Pages
+import InstructorDashboardPage from '../../features/instructors/pages/InstructorDashboardPage'
+import InstructorCoursesPage from '../../features/instructors/pages/InstructorCoursesPage'
+import InstructorCreateCoursePage from '../../features/instructors/pages/InstructorCreateCoursePage'
+import InstructorEditCoursePage from '../../features/instructors/pages/InstructorEditCoursePage'
+import InstructorCurriculumPage from '../../features/instructors/pages/InstructorCurriculumPage'
+import InstructorQuizBuilderPage from '../../features/instructors/pages/InstructorQuizBuilderPage'
+import InstructorEnrollmentsPage from '../../features/instructors/pages/InstructorEnrollmentsPage'
+import InstructorReviewsPage from '../../features/instructors/pages/InstructorReviewsPage'
 // Shared Components
 import ComingSoon from '../../components/common/ComingSoon'
 
@@ -99,9 +110,49 @@ export const publicRoutes = [
         element: <StudentSettingsPage />,
       },
       {
-      path: 'notifications',
-       element: <StudentNotificationsPage />,
+        path: 'notifications',
+        element: <StudentNotificationsPage />,
       },
+    ],
+  },
+
+  // Instructor Dashboard Routes
+  {
+    path: '/instructor',
+    element: <InstructorLayout />,
+    children: [
+      {
+        path: 'dashboard',
+        element: <InstructorDashboardPage />,
+      },
+      {
+         path: 'courses',
+        element: <InstructorCoursesPage />,
+      },
+      {
+      path: 'courses/create',
+       element: <InstructorCreateCoursePage />,
+     },
+     {
+      path: 'courses/:slug/edit',
+      element: <InstructorEditCoursePage />,
+     },
+     {
+      path: 'courses/:slug/curriculum',
+       element: <InstructorCurriculumPage />,
+     },
+     {
+  path: 'courses/:slug/quizzes',
+  element: <InstructorQuizBuilderPage />,
+},
+{
+  path: 'enrollments',
+  element: <InstructorEnrollmentsPage />,
+},
+{
+  path: 'reviews',
+  element: <InstructorReviewsPage />,
+},
     ],
   },
 
