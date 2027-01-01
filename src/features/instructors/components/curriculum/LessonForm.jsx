@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { X } from 'lucide-react'
 
 const emptyLesson = {
@@ -12,11 +11,10 @@ const emptyLesson = {
 }
 
 function LessonForm({ lesson, onSave, onClose }) {
-  const [formData, setFormData] = useState(lesson || emptyLesson)
-
-  useEffect(() => {
-    setFormData(lesson || emptyLesson)
-  }, [lesson])
+  const [formData, setFormData] = useState(() => ({
+    ...emptyLesson,
+    ...(lesson || {}),
+  }))
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target
@@ -40,6 +38,7 @@ function LessonForm({ lesson, onSave, onClose }) {
             <h2 className="text-xl font-bold text-heading">
               {lesson ? 'Edit Lesson' : 'Add New Lesson'}
             </h2>
+
             <p className="mt-1 text-sm text-muted">
               Add the learning content for this lesson.
             </p>
@@ -147,6 +146,7 @@ function LessonForm({ lesson, onSave, onClose }) {
               <span className="block text-sm font-semibold text-heading">
                 Free Preview
               </span>
+
               <span className="mt-1 block text-xs text-muted">
                 Allow visitors to preview this lesson before enrollment.
               </span>
