@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   BookOpen,
@@ -9,7 +9,7 @@ import {
   GraduationCap,
 } from 'lucide-react'
 
-import { studentCourses } from '../../../data/studentCourses'
+import studentService from '../services/studentService'
 import EnrolledCourseCard from '../components/EnrolledCourseCard'
 
 const filters = [
@@ -21,6 +21,21 @@ const filters = [
 function MyLearningPage() {
   const [activeFilter, setActiveFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [studentCourses, setStudentCourses] = useState([])
+
+  useEffect(() => {
+    let isMounted = true
+
+    studentService
+      .getEnrollments()
+      .then((courses) => {
+        if (isMounted) setStudentCourses(courses)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   const completedCourses = studentCourses.filter(
     (course) => course.progress === 100,

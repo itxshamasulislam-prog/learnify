@@ -1,15 +1,54 @@
-import { useState } from 'react'
-
-import { studentProfile } from '../../../data/studentProfile'
+import { useEffect, useState } from 'react'
+import useAuth from '../../auth/hooks/useAuth'
+import supabase from '../../../lib/supabase'
 
 import ProfileHeader from '../components/profile/ProfileHeader'
 import ProfileInformation from '../components/profile/ProfileInformation'
 import LearningPreferences from '../components/profile/LearningPreferences'
 
 function StudentProfilePage() {
-  const [profile, setProfile] = useState(studentProfile)
+  const { user } = useAuth()
+  const [profile, setProfile] = useState({
+    name: user?.name || '',
+    email: user?.email || '',
+  })
 
-  const handleProfileSave = (updatedInformation) => {
+  useEffect(() => {
+    if (!user?.id) return
+
+    supabase
+      .from('profiles')
+      .select('name,email,avatar_url,slug,title,bio')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!error && data) {
+          setProfile((previous) => ({
+            ...previous,
+            name: data.name,
+            email: data.email,
+            avatar: data.avatar_url,
+            slug: data.slug,
+            title: data.title,
+            bio: data.bio,
+          }))
+        }
+      })
+  }, [user])
+
+  const handleProfileSave = async (updatedInformation) => {
+    if (!user?.id) return
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        name: updatedInformation.name,
+        bio: updatedInformation.bio,
+      })
+      .eq('id', user.id)
+
+    if (error) throw error
+
     setProfile((previous) => ({
       ...previous,
       ...updatedInformation,

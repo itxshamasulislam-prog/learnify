@@ -95,18 +95,6 @@ function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-6 rounded-xl bg-slate-50 p-4">
-        <p className="mb-2 text-xs font-bold text-heading">
-          Demo accounts
-        </p>
-
-        <div className="space-y-1 text-xs leading-5 text-body">
-          <p>Student: student@learnify.com</p>
-          <p>Instructor: instructor@learnify.com</p>
-          <p>Admin: admin@learnify.com</p>
-          <p>Password: Use the demo credentials from `src/data/auth.js`.</p>
-        </div>
-      </div>
     </AuthShell>
   )
 }

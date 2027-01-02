@@ -9,6 +9,9 @@ import {
   ShieldCheck,
   LogOut,
   Settings,
+  Clock3,
+  Bell,
+  Plus,
 } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -21,13 +24,29 @@ const navigationItems = [
     path: '/admin/dashboard',
     icon: LayoutDashboard,
   },
+  {
+    label: 'All Courses',
+    path: '/admin/courses',
+    icon: BookOpen,
+  },
+  {
+    label: 'Create Course',
+    path: '/admin/courses/create',
+    icon: Plus,
+  },
+  {
+    label: 'Pending Approvals',
+    path: '/admin/courses/pending',
+    icon: Clock3,
+  },
+  {
+    label: 'Notifications',
+    path: '/admin/notifications',
+    icon: Bell,
+  },
 ]
 
 const comingSoonItems = [
-  {
-    label: 'Course Moderation',
-    icon: BookOpen,
-  },
   {
     label: 'User Management',
     icon: GraduationCap,
@@ -45,8 +64,8 @@ function AdminLayout() {
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false)
 
-  const handleLogout = () => {
-    logout()
+  const handleLogout = async () => {
+    await logout()
     toast.success('You have been logged out')
     navigate('/login', { replace: true })
   }
@@ -73,6 +92,7 @@ function AdminLayout() {
           <NavLink
             key={item.path}
             to={item.path}
+            end={item.path === '/admin/courses'}
             onClick={closeMobileMenu}
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition ${
@@ -147,7 +167,6 @@ function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-border bg-white lg:flex lg:flex-col">
         <div className="flex h-20 items-center border-b border-border px-6">
           {renderBrand()}
@@ -166,7 +185,6 @@ function AdminLayout() {
         </div>
       </aside>
 
-      {/* Mobile Sidebar */}
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button
@@ -205,7 +223,6 @@ function AdminLayout() {
         </div>
       )}
 
-      {/* Main Content */}
       <div className="min-h-screen lg:pl-64">
         <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-border bg-white px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">

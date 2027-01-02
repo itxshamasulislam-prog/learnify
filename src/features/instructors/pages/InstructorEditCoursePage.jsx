@@ -3,18 +3,32 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, ImagePlus, Save } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
-import { instructorCourses } from '../../../data/instructorDashboard'
+import instructorCourseService from '../services/instructorCourseService'
 
 function InstructorEditCoursePage() {
   const { slug } = useParams()
 
-  const course = instructorCourses.find(
-    (item) => item.slug === slug,
-  )
+  const [course, setCourse] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
 
-  const [thumbnailPreview, setThumbnailPreview] = useState(
-    course?.thumbnail || '',
-  )
+  useEffect(() => {
+    let isMounted = true
+
+    instructorCourseService
+      .getCourseBySlug(slug)
+      .then((courseData) => {
+        if (isMounted) setCourse(courseData)
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [slug])
+
+  const [thumbnailPreview, setThumbnailPreview] = useState('')
   const [message, setMessage] = useState('')
 
   const [formData, setFormData] = useState({
@@ -29,12 +43,34 @@ function InstructorEditCoursePage() {
   })
 
   useEffect(() => {
+    if (!course) return
+
+    setThumbnailPreview(course.thumbnail || '')
+    setFormData({
+      title: course.title || '',
+      description: course.description || '',
+      category: course.category || '',
+      price: course.price ?? 0,
+      duration: course.duration || '',
+      level: course.level || 'Beginner',
+      language: 'English',
+      subtitle: '',
+    })
+  }, [course])
+
+  useEffect(() => {
     return () => {
       if (thumbnailPreview.startsWith('blob:')) {
         URL.revokeObjectURL(thumbnailPreview)
       }
     }
   }, [thumbnailPreview])
+
+  if (isLoading) {
+    return (
+      <div className="h-64 animate-pulse rounded-2xl border border-border bg-slate-100" />
+    )
+  }
 
   if (!course) {
     return (
@@ -82,12 +118,22 @@ function InstructorEditCoursePage() {
     setMessage('')
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
-    setMessage(
-      'Your course changes have been validated. Saving updates will be connected during backend integration.',
-    )
+    try {
+      await instructorCourseService.updateCourse(course.id, {
+        title: formData.title,
+        description: formData.description,
+        level: formData.level,
+        price: Number(formData.price || 0),
+        duration_text: formData.duration,
+      })
+
+      setMessage('Course changes saved successfully.')
+    } catch (error) {
+      setMessage(error.message || 'Unable to save course changes.')
+    }
   }
 
   return (

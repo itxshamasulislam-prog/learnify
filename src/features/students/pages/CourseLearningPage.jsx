@@ -1,9 +1,9 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, GraduationCap } from 'lucide-react'
 
-import { courseLearningData } from '../../../data/courseLearning'
+import studentService from '../services/studentService'
 
 import LessonVideoPlayer from '../components/learning/LessonVideoPlayer'
 import CourseCurriculum from '../components/learning/CourseCurriculum'
@@ -12,20 +12,46 @@ import LessonNavigation from '../components/learning/LessonNavigation'
 function CourseLearningPage() {
   const { slug } = useParams()
 
-  const course = courseLearningData.slug === slug
-    ? courseLearningData
-    : null
+  const [course, setCourse] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    let isMounted = true
+
+    studentService
+      .getLearningCourse(slug)
+      .then((courseData) => {
+        if (isMounted) setCourse(courseData)
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [slug])
 
   const lessons = useMemo(
-    () => course?.sections.flatMap((section) => section.lessons) ?? [],
+    () => course?.sections?.flatMap((section) => section.lessons) ?? [],
     [course],
   )
 
-  const [selectedLessonId, setSelectedLessonId] = useState(
-    () => lessons[0]?.id ?? null,
-  )
-
+  const [selectedLessonId, setSelectedLessonId] = useState(null)
   const [completedLessonIds, setCompletedLessonIds] = useState([])
+
+  useEffect(() => {
+    if (!course) return
+
+    setSelectedLessonId(lessons[0]?.id ?? null)
+    setCompletedLessonIds(course.progressLessonIds || [])
+  }, [course, lessons])
+
+  if (isLoading) {
+    return (
+      <div className="h-64 animate-pulse rounded-2xl border border-border bg-slate-100" />
+    )
+  }
 
   if (!course || lessons.length === 0) {
     return (
@@ -63,11 +89,15 @@ function CourseLearningPage() {
   }
 
   const markLessonComplete = () => {
-    setCompletedLessonIds((current) =>
-      current.includes(currentLesson.id)
-        ? current
-        : [...current, currentLesson.id],
-    )
+    studentService
+      .markLessonComplete(course.id, currentLesson.id)
+      .then(() => {
+        setCompletedLessonIds((current) =>
+          current.includes(currentLesson.id)
+            ? current
+            : [...current, currentLesson.id],
+        )
+      })
   }
 
   const goToPreviousLesson = () => {

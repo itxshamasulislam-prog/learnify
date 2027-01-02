@@ -1,8 +1,8 @@
 
 import { Search, SlidersHorizontal, X } from 'lucide-react'
-import { categories } from '../../../data/categories'
 
 function CourseFilters({
+  categories = [],
   search,
   setSearch,
   category,

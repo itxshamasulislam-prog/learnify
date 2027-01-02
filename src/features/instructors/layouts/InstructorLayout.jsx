@@ -10,10 +10,13 @@ import {
   Settings,
   Users,
   Wallet,
+  Bell,
   X,
+  LogOut,
 } from 'lucide-react'
 
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import useAuth from '../../auth/hooks/useAuth'
 
 const navigationItems = [
   {
@@ -36,17 +39,24 @@ const navigationItems = [
     path: '/instructor/reviews',
     icon: MessageSquare,
   },
-]
-
-const comingSoonItems = [
   {
     label: 'Earnings',
+    path: '/instructor/earnings',
     icon: Wallet,
   },
   {
     label: 'Analytics',
+    path: '/instructor/analytics',
     icon: ChartNoAxesCombined,
   },
+  {
+    label: 'Notifications',
+    path: '/instructor/notifications',
+    icon: Bell,
+  },
+]
+
+const comingSoonItems = [
   {
     label: 'Settings',
     icon: Settings,
@@ -55,8 +65,16 @@ const comingSoonItems = [
 
 function InstructorLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const navigate = useNavigate()
+  const { user, logout } = useAuth()
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false)
+
+  const handleLogout = async () => {
+    await logout()
+    closeMobileMenu()
+    navigate('/login', { replace: true })
+  }
 
   const renderNavigation = () => (
     <nav className="space-y-2">
@@ -125,18 +143,37 @@ function InstructorLayout() {
     </div>
   )
 
+  const initials = (user?.name || 'Instructor')
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+
   const renderAccount = () => (
     <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
-        <BookOpen size={19} />
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-600">
+        {initials}
       </div>
 
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-heading">
-          Instructor Account
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold text-heading">
+          {user?.name || 'Instructor Account'}
         </p>
-        <p className="text-xs text-muted">Manage your courses</p>
+        <p className="truncate text-xs text-muted">
+          {user?.email || 'Instructor'}
+        </p>
       </div>
+
+      <button
+        type="button"
+        onClick={handleLogout}
+        aria-label="Logout"
+        title="Logout"
+        className="rounded-lg p-2 text-muted transition hover:bg-white hover:text-red-600"
+      >
+        <LogOut size={18} />
+      </button>
     </div>
   )
 
@@ -225,7 +262,7 @@ function InstructorLayout() {
           </div>
 
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-600">
-            JS
+            {initials}
           </div>
         </header>
 

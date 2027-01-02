@@ -1,5 +1,7 @@
 
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import supabase from '../../../lib/supabase'
 import {
   ArrowLeft,
   BookOpen,
@@ -9,16 +11,103 @@ import {
   BriefcaseBusiness,
 } from 'lucide-react'
 
-import { instructors } from '../../../data/instructors'
-import { courses } from '../../../data/courses'
 import CourseCard from '../../../components/shared/CourseCard'
 
 function InstructorProfilePage() {
   const { slug } = useParams()
 
-  const instructor = instructors.find(
-    (item) => item.slug === slug
-  )
+  const [instructor, setInstructor] = useState(null)
+  const [instructorCourses, setInstructorCourses] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    let isMounted = true
+
+    const loadInstructor = async () => {
+      try {
+        setIsLoading(true)
+
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('id,name,slug,title,bio,avatar_url')
+          .eq('slug', slug)
+          .eq('role', 'instructor')
+          .maybeSingle()
+
+        if (profileError) throw profileError
+        if (!profile) {
+          if (isMounted) setInstructor(null)
+          return
+        }
+
+        const { data: courses, error: coursesError } = await supabase
+          .from('courses')
+          .select(`
+            id,title,slug,description,level,price,original_price,duration_text,thumbnail_url,status,
+            category:categories(name),
+            instructor:profiles(name,slug)
+          `)
+          .eq('instructor_id', profile.id)
+          .eq('status', 'published')
+
+        if (coursesError) throw coursesError
+
+        const normalizedCourses = (courses || []).map((course) => ({
+          id: course.id,
+          title: course.title,
+          slug: course.slug,
+          description: course.description,
+          level: course.level,
+          price: Number(course.price || 0),
+          originalPrice: Number(course.original_price || 0),
+          duration: course.duration_text || 'Flexible',
+          lessons: 0,
+          rating: 0,
+          reviewsCount: 0,
+          studentsCount: 0,
+          imageUrl:
+            course.thumbnail_url ||
+            'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800',
+          category: course.category?.name || 'Course',
+          instructor: course.instructor?.name || profile.name,
+        }))
+
+        if (isMounted) {
+          setInstructor({
+            name: profile.name,
+            title: profile.title || 'Instructor',
+            bio: profile.bio || 'This instructor has not added a biography yet.',
+            slug: profile.slug,
+            initials: profile.name
+              .split(' ')
+              .map((part) => part[0])
+              .join('')
+              .slice(0, 2)
+              .toUpperCase(),
+          })
+          setInstructorCourses(normalizedCourses)
+        }
+      } catch {
+        if (isMounted) setInstructor(null)
+      } finally {
+        if (isMounted) setIsLoading(false)
+      }
+    }
+
+    loadInstructor()
+
+    return () => {
+      isMounted = false
+    }
+  }, [slug])
+
+  if (isLoading) {
+    return (
+      <main className="min-h-[65vh] px-4 py-16">
+        <div className="mx-auto max-w-7xl h-64 animate-pulse rounded-xl bg-slate-100" />
+      </main>
+    )
+  }
 
   if (!instructor) {
     return (
@@ -48,10 +137,6 @@ function InstructorProfilePage() {
       </main>
     )
   }
-
-  const instructorCourses = courses.filter(
-    (course) => course.instructor === instructor.name
-  )
 
   return (
     <main className="min-h-screen bg-background">
@@ -85,8 +170,7 @@ function InstructorProfilePage() {
               </p>
 
               <p className="mt-2 text-sm text-muted">
-                {instructor.location}
-              </p>
+                </p>
             </div>
           </div>
 
@@ -95,13 +179,13 @@ function InstructorProfilePage() {
             <StatCard
               icon={Star}
               label="Instructor rating"
-              value={`${instructor.rating}/5`}
+              value="Live"
             />
 
             <StatCard
               icon={Users}
               label="Total students"
-              value={instructor.totalStudents.toLocaleString()}
+              value="Live"
             />
 
             <StatCard
@@ -113,7 +197,7 @@ function InstructorProfilePage() {
             <StatCard
               icon={BriefcaseBusiness}
               label="Experience"
-              value={instructor.experience}
+              value="Profile"
             />
           </div>
         </div>

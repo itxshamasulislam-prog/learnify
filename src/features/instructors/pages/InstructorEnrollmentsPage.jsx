@@ -1,11 +1,68 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Search, Users } from 'lucide-react'
 
-import { instructorEnrollments } from '../../../data/instructorManagement'
+import supabase from '../../../lib/supabase'
+import useAuth from '../../auth/hooks/useAuth'
 import InstructorEnrollmentCard from '../components/enrollments/InstructorEnrollmentCard'
 
 function InstructorEnrollmentsPage() {
+  const { user } = useAuth()
+  const [instructorEnrollments, setInstructorEnrollments] = useState([])
+
+  useEffect(() => {
+    if (!user?.id) return
+
+    let isMounted = true
+
+    supabase
+      .from('enrollments')
+      .select(`
+        id,
+        status,
+        enrolled_at,
+        student:profiles(name,email),
+        course:courses(title,instructor_id)
+      `)
+      .order('enrolled_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!isMounted) return
+
+        if (error) {
+          setInstructorEnrollments([])
+          return
+        }
+
+        const rows = (data || []).filter(
+          (item) => item.course?.instructor_id === user.id,
+        )
+
+        setInstructorEnrollments(rows.map((item) => {
+          const name = item.student?.name || 'Student'
+
+          return {
+            id: item.id,
+            studentName: name,
+            initials: name
+              .split(' ')
+              .map((part) => part[0])
+              .join('')
+              .slice(0, 2)
+              .toUpperCase(),
+            email: item.student?.email || '',
+            courseTitle: item.course?.title || 'Unknown Course',
+            status:
+              item.status === 'completed' ? 'Completed' : 'Active',
+            enrolledAt: item.enrolled_at?.slice(0, 10) || '',
+            progress: item.status === 'completed' ? 100 : 0,
+          }
+        }))
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [user])
   const [searchQuery, setSearchQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState('All')
 
@@ -26,7 +83,7 @@ function InstructorEnrollmentsPage() {
 
       return matchesSearch && matchesFilter
     })
-  }, [searchQuery, activeFilter])
+  }, [searchQuery, activeFilter, instructorEnrollments])
 
   const totalStudents = instructorEnrollments.length
   const completedStudents = instructorEnrollments.filter(

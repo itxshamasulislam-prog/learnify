@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   Heart,
@@ -10,13 +10,25 @@ import {
 
 import { Link } from 'react-router-dom'
 
-import { studentWishlist } from '../../../data/studentWishlist'
+import studentService from '../services/studentService'
 import WishlistCourseCard from '../components/WishlistCourseCard'
 
 function StudentWishlistPage() {
-const [wishlistCourses, setWishlistCourses] = useState(
-  studentWishlist
-)
+  const [wishlistCourses, setWishlistCourses] = useState([])
+
+  useEffect(() => {
+    let isMounted = true
+
+    studentService
+      .getWishlist()
+      .then((courses) => {
+        if (isMounted) setWishlistCourses(courses)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -31,13 +43,23 @@ const [wishlistCourses, setWishlistCourses] = useState(
   })
 
   const handleRemoveCourse = (courseId) => {
-    setWishlistCourses((previousCourses) =>
-      previousCourses.filter((course) => course.id !== courseId)
-    )
+    const course = wishlistCourses.find((item) => item.id === courseId)
+
+    if (!course) return
+
+    studentService
+      .removeFromWishlist(course.slug)
+      .then(() => {
+        setWishlistCourses((previousCourses) =>
+          previousCourses.filter((item) => item.id !== courseId)
+        )
+      })
   }
 
   const handleClearWishlist = () => {
-    setWishlistCourses([])
+    studentService
+      .clearWishlist()
+      .then(() => setWishlistCourses([]))
   }
 
   return (

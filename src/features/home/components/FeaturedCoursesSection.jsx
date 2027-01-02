@@ -1,13 +1,26 @@
 
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { courses } from '../../../data/courses'
+import courseService from '../../courses/services/courseService'
 import CourseCard from '../../../components/shared/CourseCard'
 
 function FeaturedCoursesSection() {
-  const featuredCourses = courses.filter(
-    (course) => course.featured
-  )
+  const [featuredCourses, setFeaturedCourses] = useState([])
+
+  useEffect(() => {
+    let isMounted = true
+
+    courseService
+      .getCourses()
+      .then((courses) => {
+        if (isMounted) setFeaturedCourses(courses.slice(0, 4))
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   return (
     <section className="bg-white py-16">

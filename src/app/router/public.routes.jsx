@@ -42,9 +42,16 @@ import InstructorCurriculumPage from '../../features/instructors/pages/Instructo
 import InstructorQuizBuilderPage from '../../features/instructors/pages/InstructorQuizBuilderPage'
 import InstructorEnrollmentsPage from '../../features/instructors/pages/InstructorEnrollmentsPage'
 import InstructorReviewsPage from '../../features/instructors/pages/InstructorReviewsPage'
-
+import InstructorEarningsPage from '../../features/instructors/pages/InstructorEarningsPage'
+import InstructorAnalyticsPage from '../../features/instructors/pages/InstructorAnalyticsPage'
 // Admin Pages
 import AdminDashboardPage from '../../features/admin/pages/AdminDashboardPage'
+import AdminCoursesPage from '../../features/admin/pages/AdminCoursesPage'
+import AdminPendingCoursesPage from '../../features/admin/pages/AdminPendingCoursesPage'
+import AdminCourseReviewPage from '../../features/admin/pages/AdminCourseReviewPage'
+import AdminEditCoursePage from '../../features/admin/pages/AdminEditCoursePage'
+import AdminCreateCoursePage from '../../features/admin/pages/AdminCreateCoursePage'
+import NotificationsPage from '../../features/notifications/pages/NotificationsPage'
 
 export const publicRoutes = [
   // Public Website Routes
@@ -95,8 +102,16 @@ export const publicRoutes = [
   // Student Dashboard Routes
   {
     path: '/student',
-    element: <StudentLayout />,
+    element: (
+      <RequireRole allowedRoles={['student']}>
+        <StudentLayout />
+      </RequireRole>
+    ),
     children: [
+      {
+        index: true,
+        element: <Navigate to="/student/dashboard" replace />,
+      },
       {
         path: 'dashboard',
         element: <StudentDashboardPage />,
@@ -143,8 +158,16 @@ export const publicRoutes = [
   // Instructor Dashboard Routes
   {
     path: '/instructor',
-    element: <InstructorLayout />,
+    element: (
+      <RequireRole allowedRoles={['instructor']}>
+        <InstructorLayout />
+      </RequireRole>
+    ),
     children: [
+      {
+        index: true,
+        element: <Navigate to="/instructor/dashboard" replace />,
+      },
       {
         path: 'dashboard',
         element: <InstructorDashboardPage />,
@@ -177,6 +200,18 @@ export const publicRoutes = [
         path: 'reviews',
         element: <InstructorReviewsPage />,
       },
+      {
+  path: 'earnings',
+  element: <InstructorEarningsPage />,
+},
+{
+  path: 'analytics',
+  element: <InstructorAnalyticsPage />,
+},
+{
+  path: 'notifications',
+  element: <NotificationsPage />,
+},
     ],
   },
 
@@ -188,16 +223,42 @@ export const publicRoutes = [
         <AdminLayout />
       </RequireRole>
     ),
-    children: [
-      {
-        index: true,
-        element: <Navigate to="/admin/dashboard" replace />,
-      },
-      {
-        path: 'dashboard',
-        element: <AdminDashboardPage />,
-      },
-    ],
+    
+      children: [
+  {
+    index: true,
+    element: <Navigate to="/admin/dashboard" replace />,
+  },
+  {
+    path: 'dashboard',
+    element: <AdminDashboardPage />,
+  },
+  {
+    path: 'courses',
+    element: <AdminCoursesPage />,
+  },
+  {
+    path: 'courses/pending',
+    element: <AdminPendingCoursesPage />,
+  },
+  {
+    path: 'courses/create',
+    element: <AdminCreateCoursePage />,
+  },
+  {
+    path: 'courses/:courseId/edit',
+    element: <AdminEditCoursePage />,
+  },
+  {
+    path: 'courses/:courseId/review',
+    element: <AdminCourseReviewPage />,
+  },
+  {
+    path: 'notifications',
+    element: <NotificationsPage />,
+  },
+],
+  
   },
 
   // Unknown Routes

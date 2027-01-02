@@ -8,10 +8,11 @@ import { toast } from 'sonner'
 import AuthShell from '../components/AuthShell'
 import AuthFormField from '../components/AuthFormField'
 import { forgotPasswordSchema } from '../schemas/authSchemas'
-import { demoUsers } from '../../../data/auth'
+import useAuth from '../hooks/useAuth'
 
 function ForgotPasswordPage() {
   const navigate = useNavigate()
+  const { sendPasswordReset } = useAuth()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const {
@@ -27,20 +28,9 @@ function ForgotPasswordPage() {
     try {
       setIsSubmitting(true)
 
-      const storedUsers = localStorage.getItem('learnify_demo_users')
-      const users = storedUsers ? JSON.parse(storedUsers) : demoUsers
-
-      const exists = users.some(
-        (user) => user.email.toLowerCase() === email.toLowerCase(),
-      )
-
-      if (!exists) {
-        throw new Error('No account found with this email address')
-      }
-
-      toast.success('Demo reset flow is ready')
-
-      navigate(`/reset-password?email=${encodeURIComponent(email)}`)
+      await sendPasswordReset(email)
+      toast.success('Password reset email sent')
+      navigate('/login', { replace: true })
     } catch (error) {
       toast.error(error.message || 'Unable to process request')
     } finally {

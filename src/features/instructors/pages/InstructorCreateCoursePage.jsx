@@ -8,9 +8,11 @@ import {
   Trash2,
   UploadCloud,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import instructorCourseService from '../services/instructorCourseService'
 
 function InstructorCreateCoursePage() {
+  const navigate = useNavigate()
   const [thumbnailPreview, setThumbnailPreview] = useState('')
   const [courseType, setCourseType] = useState('paid')
   const [submitAction, setSubmitAction] = useState('Draft')
@@ -57,14 +59,37 @@ function InstructorCreateCoursePage() {
     setList(list.filter((_, itemIndex) => itemIndex !== index))
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
-    setMessage(
-      submitAction === 'Draft'
-        ? 'Course form validated. Draft saving will be connected during backend integration.'
-        : 'Course form validated. Submission for review will be connected during backend integration.',
-    )
+    const formData = new FormData(event.currentTarget)
+
+    try {
+      const createdCourse = await instructorCourseService.createCourse({
+        title: formData.get('title')?.toString().trim(),
+        description: formData.get('description')?.toString().trim(),
+        categoryName: formData.get('category')?.toString(),
+        level: formData.get('level')?.toString(),
+        duration: formData.get('duration')?.toString(),
+        price:
+          courseType === 'free'
+            ? 0
+            : Number(formData.get('price') || 0),
+        objectives,
+        requirements,
+        submitForReview: submitAction === 'Review',
+      })
+
+      setMessage(
+        submitAction === 'Draft'
+          ? 'Course saved as a draft.'
+          : 'Course submitted for administrator review.',
+      )
+
+      navigate(`/instructor/courses/${createdCourse.slug}/edit`)
+    } catch (error) {
+      setMessage(error.message || 'Unable to save the course.')
+    }
   }
 
   return (
