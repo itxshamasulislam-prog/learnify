@@ -1,32 +1,15 @@
 
-import { useState } from 'react'
-import authService from '../services/authService'
+import { useContext } from 'react'
+import { AuthContext } from '../../../app/providers/AuthProvider'
 
 function useAuth() {
-  const [user, setUser] = useState(() => authService.getCurrentUser())
+  const context = useContext(AuthContext)
 
-  const login = async (credentials) => {
-    const loggedInUser = await authService.login(credentials)
-    setUser(loggedInUser)
-    return loggedInUser
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider')
   }
 
-  const register = async (userData) => {
-    return authService.register(userData)
-  }
-
-  const logout = () => {
-    authService.logout()
-    setUser(null)
-  }
-
-  return {
-    user,
-    isAuthenticated: Boolean(user),
-    login,
-    register,
-    logout,
-  }
+  return context
 }
 
 export default useAuth

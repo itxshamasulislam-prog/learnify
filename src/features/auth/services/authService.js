@@ -1,146 +1,114 @@
-import { demoUsers } from '../../../data/auth'
+import supabase from '../../../lib/supabase'
 
-const USERS_KEY = 'learnify_demo_users'
-const SESSION_KEY = 'learnify_demo_session'
+const getProfile = async (authUser) => {
+  if (!authUser) return null
 
-const getUsers = () => {
-  try {
-    const storedUsers = localStorage.getItem(USERS_KEY)
-    return storedUsers ? JSON.parse(storedUsers) : demoUsers
-  } catch {
-    return demoUsers
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id,name,email,role,avatar_url,verified')
+    .eq('id', authUser.id)
+    .maybeSingle()
+
+  if (error) throw error
+
+  if (!data) {
+    throw new Error('Your account profile could not be loaded')
+  }
+
+  const role = ['student', 'instructor', 'admin'].includes(data.role)
+    ? data.role
+    : 'student'
+
+  return {
+    id: data.id,
+    name: data.name,
+    email: data.email,
+    role,
+    avatar: data.avatar_url,
+    verified: data.verified,
   }
 }
 
-const saveUsers = (users) => {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users))
-}
+const getCurrentUser = async () => {
+  const { data, error } = await supabase.auth.getSession()
 
-const publicUser = (user) => {
-  const safeUser = { ...user }
-  delete safeUser.password
+  if (error) throw error
+  if (!data.session?.user) return null
 
-  return safeUser
-}
-
-const getCurrentUser = () => {
-  try {
-    const session = localStorage.getItem(SESSION_KEY)
-
-    if (!session) return null
-
-    const parsedSession = JSON.parse(session)
-    const user = getUsers().find(
-      (item) => item.id === parsedSession.userId,
-    )
-
-    return user ? publicUser(user) : null
-  } catch {
-    return null
-  }
+  return getProfile(data.session.user)
 }
 
 const login = async ({ email, password }) => {
-  const user = getUsers().find(
-    (item) =>
-      item.email.toLowerCase() === email.trim().toLowerCase() &&
-      item.password === password,
-  )
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim().toLowerCase(),
+    password,
+  })
 
-  if (!user) {
-    throw new Error('Invalid email address or password')
-  }
+  if (error) throw error
+  if (!data.user) throw new Error('Unable to login')
 
-  if (!user.verified) {
-    throw new Error('Please verify your email address first')
-  }
-
-  localStorage.setItem(
-    SESSION_KEY,
-    JSON.stringify({
-      userId: user.id,
-      createdAt: new Date().toISOString(),
-    }),
-  )
-
-  return publicUser(user)
+  return getProfile(data.user)
 }
 
 const register = async ({ name, email, password, role }) => {
-  const users = getUsers()
+  const safeRole = role === 'instructor' ? 'instructor' : 'student'
 
-  const existingUser = users.find(
-    (item) => item.email.toLowerCase() === email.trim().toLowerCase(),
-  )
-
-  if (existingUser) {
-    throw new Error('An account with this email already exists')
-  }
-
-  const newUser = {
-    id: `user-${Date.now()}`,
-    name: name.trim(),
+  const { data, error } = await supabase.auth.signUp({
     email: email.trim().toLowerCase(),
     password,
-    role,
-    verified: false,
-    avatar: null,
+    options: {
+      data: {
+        name: name.trim(),
+        role: safeRole,
+      },
+    },
+  })
+
+  if (error) throw error
+
+  if (data.user) {
+    return getProfile(data.user)
   }
 
-  saveUsers([...users, newUser])
-
-  return publicUser(newUser)
+  return null
 }
 
 const verifyEmail = async (email) => {
-  const users = getUsers()
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email: email.trim().toLowerCase(),
+  })
 
-  const normalizedEmail = email.trim().toLowerCase()
-
-  const userExists = users.some(
-    (user) => user.email.toLowerCase() === normalizedEmail,
-  )
-
-  if (!userExists) {
-    throw new Error('Account not found')
-  }
-
-  const updatedUsers = users.map((user) =>
-    user.email.toLowerCase() === normalizedEmail
-      ? { ...user, verified: true }
-      : user,
-  )
-
-  saveUsers(updatedUsers)
-
+  if (error) throw error
   return true
 }
 
-const resetPassword = async ({ email, password }) => {
-  const users = getUsers()
-  const normalizedEmail = email.trim().toLowerCase()
-
-  const userExists = users.some(
-    (user) => user.email.toLowerCase() === normalizedEmail,
+const sendPasswordReset = async (email) => {
+  const { error } = await supabase.auth.resetPasswordForEmail(
+    email.trim().toLowerCase(),
+    {
+      redirectTo: `${window.location.origin}/reset-password`,
+    },
   )
 
-  if (!userExists) {
-    throw new Error('Account not found')
-  }
-
-  saveUsers(
-    users.map((user) =>
-      user.email.toLowerCase() === normalizedEmail
-        ? { ...user, password }
-        : user,
-    ),
-  )
-
+  if (error) throw error
   return true
 }
 
-const logout = () => {
-  localStorage.removeItem(SESSION_KEY)
+const resetPassword = async ({ password }) => {
+  const { data, error } = await supabase.auth.updateUser({ password })
+
+  if (error) throw error
+  return Boolean(data.user)
+}
+
+const logout = async () => {
+  const { error } = await supabase.auth.signOut()
+  if (error) throw error
+}
+
+const onAuthStateChange = (callback) => {
+  return supabase.auth.onAuthStateChange(callback)
 }
 
 const getRedirectPath = (role) => {
@@ -154,9 +122,12 @@ const getRedirectPath = (role) => {
 }
 
 const authService = {
+  getProfile,
+  onAuthStateChange,
   login,
   register,
   verifyEmail,
+  sendPasswordReset,
   resetPassword,
   logout,
   getCurrentUser,

@@ -1,9 +1,28 @@
 
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
-import { categories } from '../../../data/categories'
+import { ArrowRight, BookOpen } from 'lucide-react'
+import supabase from '../../../lib/supabase'
 
 function CategorySection() {
+  const [categories, setCategories] = useState([])
+
+  useEffect(() => {
+    let isMounted = true
+
+    supabase
+      .from('categories')
+      .select('id,name,slug')
+      .order('name')
+      .then(({ data, error }) => {
+        if (!isMounted) return
+        if (!error) setCategories(data || [])
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
       <div className="mb-8 flex items-end justify-between gap-4">
@@ -27,7 +46,7 @@ function CategorySection() {
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {categories.map((category) => {
-          const Icon = category.icon
+          const Icon = BookOpen
 
           return (
             <Link

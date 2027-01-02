@@ -1,15 +1,30 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Plus, BookOpen } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import { instructorCourses } from '../../../data/instructorDashboard'
+import instructorCourseService from '../services/instructorCourseService'
 import InstructorCourseCard from '../components/courses/InstructorCourseCard'
 import InstructorCourseFilters from '../components/courses/InstructorCourseFilters'
 
 function InstructorCoursesPage() {
   const [activeFilter, setActiveFilter] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
+  const [instructorCourses, setInstructorCourses] = useState([])
+
+  useEffect(() => {
+    let isMounted = true
+
+    instructorCourseService
+      .getCourses()
+      .then((courses) => {
+        if (isMounted) setInstructorCourses(courses)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   const filteredCourses = useMemo(() => {
     return instructorCourses.filter((course) => {

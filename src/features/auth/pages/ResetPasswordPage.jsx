@@ -7,11 +7,12 @@ import { toast } from 'sonner'
 
 import AuthShell from '../components/AuthShell'
 import PasswordInput from '../components/PasswordInput'
-import authService from '../services/authService'
+import useAuth from '../hooks/useAuth'
 import { resetPasswordSchema } from '../schemas/authSchemas'
 
 function ResetPasswordPage() {
   const navigate = useNavigate()
+  const { resetPassword } = useAuth()
   const [searchParams] = useSearchParams()
   const email = searchParams.get('email') || ''
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -32,7 +33,7 @@ function ResetPasswordPage() {
     try {
       setIsSubmitting(true)
 
-      await authService.resetPassword({ email, password })
+      await resetPassword({ email, password })
 
       toast.success('Password updated successfully')
       navigate('/login', { replace: true })
@@ -43,7 +44,7 @@ function ResetPasswordPage() {
     }
   }
 
-  if (!email) {
+  if (!email && !window.location.hash.includes('type=recovery')) {
     return (
       <AuthShell
         title="Invalid reset request"

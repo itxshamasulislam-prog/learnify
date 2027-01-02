@@ -5,10 +5,11 @@ import { MailCheck } from 'lucide-react'
 import { toast } from 'sonner'
 
 import AuthShell from '../components/AuthShell'
-import authService from '../services/authService'
+import useAuth from '../hooks/useAuth'
 
 function VerifyEmailPage() {
   const navigate = useNavigate()
+  const { verifyEmail } = useAuth()
   const [searchParams] = useSearchParams()
   const email = searchParams.get('email') || ''
   const [isVerifying, setIsVerifying] = useState(false)
@@ -17,7 +18,7 @@ function VerifyEmailPage() {
     try {
       setIsVerifying(true)
 
-      await authService.verifyEmail(email)
+      await verifyEmail(email)
 
       toast.success('Email verified successfully. You can now sign in.')
       navigate('/login', { replace: true })
@@ -47,7 +48,7 @@ function VerifyEmailPage() {
         </div>
 
         <p className="mb-6 text-sm leading-6 text-body">
-          We have prepared a demonstration verification step for:
+          Check your inbox and verify the account for:
           <span className="mt-1 block font-semibold text-heading">
             {email || 'Your email address'}
           </span>
@@ -60,7 +61,7 @@ function VerifyEmailPage() {
             disabled={isVerifying}
             className="w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
           >
-            {isVerifying ? 'Verifying...' : 'Verify email'}
+            {isVerifying ? 'Sending...' : 'Resend verification email'}
           </button>
         ) : (
           <Link
@@ -71,9 +72,6 @@ function VerifyEmailPage() {
           </Link>
         )}
 
-        <p className="mt-4 text-xs text-muted">
-          Demo only: clicking the button marks the account as verified.
-        </p>
       </div>
     </AuthShell>
   )

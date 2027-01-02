@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   Award,
@@ -13,13 +13,28 @@ import {
 
 import { Link } from 'react-router-dom'
 
-import { studentCertificates } from '../../../data/studentCertificates'
+import studentService from '../services/studentService'
 
 import CertificateCard from '../components/CertificateCard'
 
 function StudentCertificatesPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCertificate, setSelectedCertificate] = useState(null)
+  const [studentCertificates, setStudentCertificates] = useState([])
+
+  useEffect(() => {
+    let isMounted = true
+
+    studentService
+      .getCertificates()
+      .then((certificates) => {
+        if (isMounted) setStudentCertificates(certificates)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   const filteredCertificates = studentCertificates.filter((certificate) => {
     const searchValue = searchQuery.toLowerCase()

@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import useAuth from '../../auth/hooks/useAuth'
 import {
   Award,
   Bell,
@@ -12,6 +13,7 @@ import {
   Settings,
   UserRound,
   X,
+  LogOut,
 } from 'lucide-react'
 
 const navigationItems = [
@@ -54,8 +56,23 @@ const navigationItems = [
 
 function StudentLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const navigate = useNavigate()
+  const { user, logout } = useAuth()
 
   const closeSidebar = () => setIsSidebarOpen(false)
+
+  const handleLogout = async () => {
+    await logout()
+    closeSidebar()
+    navigate('/login', { replace: true })
+  }
+
+  const initials = (user?.name || 'Student')
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
 
   return (
     <div className="min-h-screen bg-background">
@@ -194,18 +211,28 @@ function StudentLayout() {
             {/* Student Profile */}
             <div className="flex items-center gap-2">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 font-bold text-brand-600">
-                S
+                {initials}
               </div>
 
               <div className="hidden sm:block">
-                <p className="text-sm font-semibold text-heading">
-                  Student
+                <p className="max-w-32 truncate text-sm font-semibold text-heading">
+                  {user?.name || 'Student'}
                 </p>
 
-                <p className="text-xs text-muted">
-                  Learner Account
+                <p className="max-w-40 truncate text-xs text-muted">
+                  {user?.email || 'Learner Account'}
                 </p>
               </div>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Logout"
+                title="Logout"
+                className="rounded-lg p-2 text-muted transition hover:bg-red-50 hover:text-red-600"
+              >
+                <LogOut size={19} />
+              </button>
             </div>
           </div>
         </header>

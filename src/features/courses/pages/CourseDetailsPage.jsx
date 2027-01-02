@@ -1,6 +1,7 @@
 
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import {
   ArrowLeft,
   BookOpen,
@@ -13,21 +14,52 @@ import {
   ArrowRight,
 } from 'lucide-react'
 
-import { courses } from '../../../data/courses'
-import { instructors } from '../../../data/instructors'
-
-import {
-  courseDetails,
-  defaultCourseDetails,
-} from '../data/courseDetails'
+import useAuth from '../../auth/hooks/useAuth'
+import courseService from '../services/courseService'
 
 import CurriculumSection from '../components/CurriculumSection'
 
 function CourseDetailsPage() {
   const { slug } = useParams()
+  const navigate = useNavigate()
+  const { user } = useAuth()
   const [activeTab, setActiveTab] = useState('overview')
+  const [course, setCourse] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isEnrolling, setIsEnrolling] = useState(false)
 
-  const course = courses.find((item) => item.slug === slug)
+  useEffect(() => {
+    let isMounted = true
+
+    const loadCourse = async () => {
+      try {
+        setIsLoading(true)
+        const courseData = await courseService.getCourseBySlug(slug)
+        if (isMounted) setCourse(courseData)
+      } catch {
+        if (isMounted) setCourse(null)
+      } finally {
+        if (isMounted) setIsLoading(false)
+      }
+    }
+
+    loadCourse()
+
+    return () => {
+      isMounted = false
+    }
+  }, [slug])
+
+  if (isLoading) {
+    return (
+      <main className="min-h-[65vh] px-4 py-16">
+        <div className="mx-auto max-w-7xl animate-pulse space-y-6">
+          <div className="h-72 rounded-xl bg-slate-200" />
+          <div className="h-12 w-2/3 rounded-lg bg-slate-100" />
+        </div>
+      </main>
+    )
+  }
 
   if (!course) {
     return (
@@ -58,11 +90,46 @@ function CourseDetailsPage() {
     )
   }
 
-  const details = courseDetails[course.slug] || defaultCourseDetails
+  const details = {
+    description: course.description,
+    learningOutcomes: course.learningOutcomes || [],
+    curriculum: course.curriculum || [],
+    instructorBio:
+      course.instructorBio || 'This instructor has not added a biography yet.',
+  }
 
-  const instructor = instructors.find(
-    (item) => item.name === course.instructor
-  )
+  const instructor = {
+    name: course.instructor,
+    slug: course.instructorSlug,
+    bio: course.instructorBio,
+    initials: course.instructor
+      .split(' ')
+      .map((name) => name[0])
+      .join(''),
+  }
+
+  const handleEnroll = async () => {
+    if (!user) {
+      navigate('/login', { replace: true })
+      return
+    }
+
+    if (course.price > 0) {
+      toast.info('Paid enrollment checkout is available after payment integration.')
+      return
+    }
+
+    try {
+      setIsEnrolling(true)
+      await courseService.enrollInFreeCourse(course.id)
+      toast.success('You are enrolled in this course.')
+      navigate(`/student/learn/${course.slug}`)
+    } catch (error) {
+      toast.error(error.message || 'Unable to enroll in this course')
+    } finally {
+      setIsEnrolling(false)
+    }
+  }
 
   const tabs = [
     { id: 'overview', label: 'Overview' },
@@ -172,15 +239,17 @@ function CourseDetailsPage() {
 
               <button
                 type="button"
-                disabled
-                title="Enrollment will be enabled after authentication and backend integration."
-                className="mt-5 w-full cursor-not-allowed rounded-lg bg-brand-600 px-5 py-3 font-semibold text-white opacity-70"
+                onClick={handleEnroll}
+                disabled={isEnrolling}
+                className="mt-5 w-full rounded-lg bg-brand-600 px-5 py-3 font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-70"
               >
-                Enroll Now
+                {isEnrolling ? 'Enrolling...' : 'Enroll Now'}
               </button>
 
               <p className="mt-2 text-center text-xs text-muted">
-                Enrollment will be available soon.
+                {course.price > 0
+                  ? 'Enrollment is available for verified payment flows.'
+                  : 'Free, instant course enrollment.'}
               </p>
 
               <div className="mt-5 space-y-3 border-t border-border pt-5 text-sm text-body">

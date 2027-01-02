@@ -1,11 +1,68 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { MessageSquare, Search, Star } from 'lucide-react'
 
-import { instructorReviews } from '../../../data/instructorManagement'
+import supabase from '../../../lib/supabase'
+import useAuth from '../../auth/hooks/useAuth'
 import InstructorReviewCard from '../components/reviews/InstructorReviewCard'
 
 function InstructorReviewsPage() {
+  const { user } = useAuth()
+  const [instructorReviews, setInstructorReviews] = useState([])
+
+  useEffect(() => {
+    if (!user?.id) return
+
+    let isMounted = true
+
+    supabase
+      .from('reviews')
+      .select(`
+        id,
+        rating,
+        comment,
+        created_at,
+        student:profiles(name),
+        course:courses(title,instructor_id)
+      `)
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!isMounted) return
+
+        if (error) {
+          setInstructorReviews([])
+          return
+        }
+
+        const rows = (data || []).filter(
+          (item) => item.course?.instructor_id === user.id,
+        )
+
+        setInstructorReviews(rows.map((item) => {
+          const name = item.student?.name || 'Student'
+
+          return {
+            id: item.id,
+            studentName: name,
+            initials: name
+              .split(' ')
+              .map((part) => part[0])
+              .join('')
+              .slice(0, 2)
+              .toUpperCase(),
+            courseTitle: item.course?.title || 'Unknown Course',
+            rating: Number(item.rating || 0),
+            comment: item.comment || '',
+            date: item.created_at?.slice(0, 10) || '',
+            response: null,
+          }
+        }))
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [user])
   const [searchQuery, setSearchQuery] = useState('')
   const [activeRating, setActiveRating] = useState('All')
 
@@ -26,7 +83,7 @@ function InstructorReviewsPage() {
 
       return matchesSearch && matchesRating
     })
-  }, [searchQuery, activeRating])
+  }, [searchQuery, activeRating, instructorReviews])
 
   const totalReviews = instructorReviews.length
 

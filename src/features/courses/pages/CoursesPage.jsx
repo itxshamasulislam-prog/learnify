@@ -1,9 +1,9 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
 
-import { courses } from '../../../data/courses'
+import courseService from '../services/courseService'
 import CourseCard from '../../../components/shared/CourseCard'
 import CourseFilters from '../components/CourseFilters'
 import EmptyState from '../../../components/common/EmptyState'
@@ -25,6 +25,43 @@ function CoursesPage() {
   const [price, setPrice] = useState('all')
   const [sort, setSort] = useState('popular')
   const [currentPage, setCurrentPage] = useState(1)
+  const [courses, setCourses] = useState([])
+  const [categories, setCategories] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+
+  useEffect(() => {
+    let isMounted = true
+
+    const loadCourses = async () => {
+      try {
+        setIsLoading(true)
+        setLoadError('')
+
+        const [courseRows, categoryRows] = await Promise.all([
+          courseService.getCourses(),
+          courseService.getCategories(),
+        ])
+
+        if (isMounted) {
+          setCourses(courseRows)
+          setCategories(categoryRows)
+        }
+      } catch (error) {
+        if (isMounted) {
+          setLoadError(error.message || 'Unable to load courses')
+        }
+      } finally {
+        if (isMounted) setIsLoading(false)
+      }
+    }
+
+    loadCourses()
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   const filteredCourses = useMemo(() => {
     let result = [...courses]
@@ -145,6 +182,7 @@ function CoursesPage() {
         <div className="grid items-start gap-8 lg:grid-cols-[260px_1fr]">
           <aside>
             <CourseFilters
+              categories={categories}
               search={search}
               setSearch={(value) => {
                 setSearch(value)
@@ -214,7 +252,31 @@ function CoursesPage() {
               </div>
             </div>
 
-            {visibleCourses.length > 0 ? (
+            {isLoading ? (
+              <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="h-72 animate-pulse rounded-xl border border-border bg-slate-100"
+                  />
+                ))}
+              </div>
+            ) : loadError ? (
+              <EmptyState
+                icon={BookOpen}
+                title="Unable to load courses"
+                description={loadError}
+                action={
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+                  >
+                    Try again
+                  </button>
+                }
+              />
+            ) : visibleCourses.length > 0 ? (
               <>
                 <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                   {visibleCourses.map((course) => (

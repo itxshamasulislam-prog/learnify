@@ -1,8 +1,8 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ClipboardCheck, Search } from 'lucide-react'
 
-import { studentQuizResults } from '../../../data/studentQuizResults'
+import studentService from '../services/studentService'
 import QuizResultStats from '../components/quizzes/QuizResultStats'
 import QuizResultCard from '../components/quizzes/QuizResultCard'
 import QuizScoreChart from '../components/quizzes/QuizScoreChart'
@@ -10,6 +10,21 @@ import QuizScoreChart from '../components/quizzes/QuizScoreChart'
 function StudentQuizResultsPage() {
   const [activeFilter, setActiveFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [studentQuizResults, setStudentQuizResults] = useState([])
+
+  useEffect(() => {
+    let isMounted = true
+
+    studentService
+      .getQuizAttempts()
+      .then((attempts) => {
+        if (isMounted) setStudentQuizResults(attempts)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   const stats = useMemo(() => {
     const totalAttempted = studentQuizResults.length

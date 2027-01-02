@@ -2,11 +2,19 @@ import { useState } from 'react'
 import { BookOpen, Target } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { learningInterestOptions } from '../../../../data/studentProfile'
+
+const learningInterestOptions = [
+  'Web Development',
+  'UI/UX Design',
+  'Data Science',
+  'Artificial Intelligence',
+  'Business',
+  'Photography',
+]
 
 function LearningPreferences({ profile, onSave }) {
-  const [interests, setInterests] = useState(profile.interests)
-  const [learningGoal, setLearningGoal] = useState(profile.learningGoal)
+  const [interests, setInterests] = useState(profile.interests || [])
+  const [learningGoal, setLearningGoal] = useState(profile.learningGoal || '')
 
   const handleInterestChange = (interest) => {
     setInterests((previous) =>

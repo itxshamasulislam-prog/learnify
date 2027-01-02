@@ -1,4 +1,5 @@
 
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -8,11 +9,35 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { getQuizResultById } from '../../../data/studentQuizResults'
+import studentService from '../services/studentService'
 
 function QuizResultDetailsPage() {
   const { resultId } = useParams()
-  const result = getQuizResultById(resultId)
+  const [result, setResult] = useState(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    let isMounted = true
+
+    studentService
+      .getQuizAttemptById(resultId)
+      .then((attempt) => {
+        if (isMounted) setResult(attempt)
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [resultId])
+
+  if (isLoading) {
+    return (
+      <div className="h-64 animate-pulse rounded-2xl border border-border bg-slate-100" />
+    )
+  }
 
   if (!result) {
     return (

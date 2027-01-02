@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react'
+import useAuth from '../../auth/hooks/useAuth'
+import studentDashboardService from '../services/studentDashboardService'
 import {
   Award,
   ArrowRight,
@@ -7,12 +10,6 @@ import {
   PlayCircle,
   TrendingUp,
 } from 'lucide-react'
-
-import {
-  studentDashboardStats,
-  continueLearningCourses,
-  recentLearningActivity,
-} from '../../../data/studentDashboard'
 
 import { Link } from 'react-router-dom'
 
@@ -24,6 +21,51 @@ const statIcons = {
 }
 
 function StudentDashboardPage() {
+  const { user } = useAuth()
+  const [profile, setProfile] = useState({ name: user?.name || 'Student' })
+  const [studentDashboardStats, setStudentDashboardStats] = useState([])
+  const [continueLearningCourses, setContinueLearningCourses] = useState([])
+  const [recentLearningActivity, setRecentLearningActivity] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+
+  useEffect(() => {
+    if (!user?.id) return
+
+    let isMounted = true
+
+    studentDashboardService
+      .getDashboard(user)
+      .then((dashboard) => {
+        if (!isMounted) return
+        setProfile(dashboard.profile)
+        setStudentDashboardStats(dashboard.stats)
+        setContinueLearningCourses(dashboard.continueLearningCourses)
+        setRecentLearningActivity(dashboard.recentLearningActivity)
+      })
+      .catch((error) => {
+        if (isMounted) setLoadError(error.message || 'Unable to load dashboard')
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false)
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [user])
+
+  if (isLoading) {
+    return <div className="h-64 animate-pulse rounded-xl bg-slate-100" />
+  }
+
+  if (loadError) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+        {loadError}
+      </div>
+    )
+  }
   return (
     <div className="mx-auto max-w-7xl space-y-8">
 
@@ -35,7 +77,7 @@ function StudentDashboardPage() {
           </p>
 
           <h2 className="mt-2 text-2xl font-bold text-heading sm:text-3xl">
-            Hello, Student 👋
+            Hello, {profile.name}!
           </h2>
 
           <p className="mt-2 text-sm text-body">

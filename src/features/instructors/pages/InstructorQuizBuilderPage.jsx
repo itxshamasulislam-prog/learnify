@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -10,8 +10,8 @@ import {
   Trash2,
 } from 'lucide-react'
 
-import { instructorCourses } from '../../../data/instructorDashboard'
-import { initialQuizzes } from '../../../data/instructorQuizzes'
+import supabase from '../../../lib/supabase'
+import instructorCourseService from '../services/instructorCourseService'
 
 import QuizForm from '../components/quizzes/QuizForm'
 import QuizQuestionCard from '../components/quizzes/QuizQuestionCard'
@@ -20,21 +20,67 @@ import QuizQuestionForm from '../components/quizzes/QuizQuestionForm'
 export default function InstructorQuizBuilderPage() {
   const { slug } = useParams()
 
-  const course = instructorCourses.find((item) => item.slug === slug)
+  const [course, setCourse] = useState(null)
+  const [quizzes, setQuizzes] = useState([])
+  const [activeQuizId, setActiveQuizId] = useState(null)
 
-  const [quizzes, setQuizzes] = useState(() =>
-    (initialQuizzes[slug] || []).map((quiz) => ({
-      ...quiz,
-      questions: quiz.questions.map((question) => ({
-        ...question,
-        options: [...question.options],
-      })),
-    }))
-  )
+  useEffect(() => {
+    let isMounted = true
 
-  const [activeQuizId, setActiveQuizId] = useState(
-    initialQuizzes[slug]?.[0]?.id || null
-  )
+    const loadBuilder = async () => {
+      const courseData = await instructorCourseService.getCourseBySlug(slug)
+      if (!isMounted) return
+
+      setCourse(courseData)
+      if (!courseData) return
+
+      const { data: quizRows } = await supabase
+        .from('quizzes')
+        .select(`
+          id,title,passing_score,duration_minutes,published,
+          questions:quiz_questions(
+            id,question_text,position,
+            options:quiz_options(id,option_text,position,is_correct)
+          )
+        `)
+        .eq('course_id', courseData.id)
+        .order('created_at', { ascending: true })
+
+      const normalized = (quizRows || []).map((quiz) => ({
+        id: quiz.id,
+        title: quiz.title,
+        description: '',
+        timeLimit: quiz.duration_minutes || 20,
+        passingScore: quiz.passing_score,
+        questions: (quiz.questions || [])
+          .sort((a, b) => a.position - b.position)
+          .map((question) => {
+            const options = (question.options || []).sort(
+              (a, b) => a.position - b.position,
+            )
+
+            return {
+              id: question.id,
+              question: question.question_text,
+              options: options.map((option) => option.option_text),
+              correctAnswer: Math.max(
+                0,
+                options.findIndex((option) => option.is_correct),
+              ),
+            }
+          }),
+      }))
+
+      setQuizzes(normalized)
+      setActiveQuizId(normalized[0]?.id || null)
+    }
+
+    loadBuilder()
+
+    return () => {
+      isMounted = false
+    }
+  }, [slug])
 
   const [showQuizForm, setShowQuizForm] = useState(false)
   const [showQuestionForm, setShowQuestionForm] = useState(false)
@@ -72,8 +118,18 @@ export default function InstructorQuizBuilderPage() {
     setShowQuizForm(true)
   }
 
-  const saveQuiz = (values) => {
+  const saveQuiz = async (values) => {
     if (editingQuiz) {
+      await supabase
+        .from('quizzes')
+        .update({
+          title: values.title,
+          passing_score: values.passingScore,
+          duration_minutes: values.timeLimit,
+          published: true,
+        })
+        .eq('id', editingQuiz.id)
+
       setQuizzes((prev) =>
         prev.map((quiz) =>
           quiz.id === editingQuiz.id
@@ -82,9 +138,26 @@ export default function InstructorQuizBuilderPage() {
         )
       )
     } else {
+      const { data, error } = await supabase
+        .from('quizzes')
+        .insert({
+          course_id: course.id,
+          title: values.title,
+          passing_score: values.passingScore,
+          duration_minutes: values.timeLimit,
+          published: true,
+        })
+        .select('id,title,passing_score,duration_minutes')
+        .single()
+
+      if (error) return
+
       const newQuiz = {
-        id: `quiz-${Date.now()}`,
-        ...values,
+        id: data.id,
+        title: data.title,
+        description: values.description || '',
+        timeLimit: data.duration_minutes,
+        passingScore: data.passing_score,
         questions: [],
       }
 
@@ -96,12 +169,14 @@ export default function InstructorQuizBuilderPage() {
     setEditingQuiz(null)
   }
 
-  const deleteQuiz = (quizId) => {
+  const deleteQuiz = async (quizId) => {
     const confirmed = window.confirm(
       'Are you sure you want to delete this quiz?'
     )
 
     if (!confirmed) return
+
+    await supabase.from('quizzes').delete().eq('id', quizId)
 
     const remainingQuizzes = quizzes.filter(
       (quiz) => quiz.id !== quizId
@@ -124,47 +199,96 @@ export default function InstructorQuizBuilderPage() {
     setShowQuestionForm(true)
   }
 
-  const saveQuestion = (values) => {
+  const saveQuestion = async (values) => {
     if (!activeQuiz) return
 
-    setQuizzes((prev) =>
-      prev.map((quiz) => {
-        if (quiz.id !== activeQuiz.id) return quiz
+    if (editingQuestion) {
+      const { error: questionError } = await supabase
+        .from('quiz_questions')
+        .update({ question_text: values.question })
+        .eq('id', editingQuestion.id)
 
-        if (editingQuestion) {
-          return {
-            ...quiz,
-            questions: quiz.questions.map((question) =>
-              question.id === editingQuestion.id
-                ? { ...question, ...values }
-                : question
-            ),
-          }
-        }
+      if (questionError) return
 
-        return {
-          ...quiz,
-          questions: [
-            ...quiz.questions,
-            {
-              id: `question-${Date.now()}`,
-              ...values,
-            },
-          ],
-        }
-      })
-    )
+      await supabase
+        .from('quiz_options')
+        .delete()
+        .eq('question_id', editingQuestion.id)
+
+      await supabase.from('quiz_options').insert(
+        values.options.map((option, index) => ({
+          question_id: editingQuestion.id,
+          option_key: String.fromCharCode(65 + index),
+          option_text: option,
+          is_correct: index === values.correctAnswer,
+          position: index,
+        })),
+      )
+
+      setQuizzes((previous) =>
+        previous.map((quiz) =>
+          quiz.id === activeQuiz.id
+            ? {
+                ...quiz,
+                questions: quiz.questions.map((question) =>
+                  question.id === editingQuestion.id
+                    ? { ...question, ...values }
+                    : question,
+                ),
+              }
+            : quiz,
+        ),
+      )
+    } else {
+      const { data: questionData, error: questionError } = await supabase
+        .from('quiz_questions')
+        .insert({
+          quiz_id: activeQuiz.id,
+          question_text: values.question,
+          position: activeQuiz.questions.length,
+        })
+        .select('id')
+        .single()
+
+      if (questionError) return
+
+      await supabase.from('quiz_options').insert(
+        values.options.map((option, index) => ({
+          question_id: questionData.id,
+          option_key: String.fromCharCode(65 + index),
+          option_text: option,
+          is_correct: index === values.correctAnswer,
+          position: index,
+        })),
+      )
+
+      setQuizzes((previous) =>
+        previous.map((quiz) =>
+          quiz.id === activeQuiz.id
+            ? {
+                ...quiz,
+                questions: [
+                  ...quiz.questions,
+                  { id: questionData.id, ...values },
+                ],
+              }
+            : quiz,
+        ),
+      )
+    }
 
     setShowQuestionForm(false)
     setEditingQuestion(null)
   }
 
-  const deleteQuestion = (questionId) => {
+  const deleteQuestion = async (questionId) => {
     const confirmed = window.confirm(
       'Are you sure you want to delete this question?'
     )
 
     if (!confirmed) return
+
+    await supabase.from('quiz_questions').delete().eq('id', questionId)
 
     setQuizzes((prev) =>
       prev.map((quiz) =>

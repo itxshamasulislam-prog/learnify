@@ -7,31 +7,23 @@ import {
   Trash2,
 } from 'lucide-react'
 
-import { studentNotifications } from '../../../data/studentNotifications'
+import useAuth from '../../auth/hooks/useAuth'
+import useNotifications from '../../notifications/hooks/useNotifications'
 import NotificationCard from '../components/notifications/NotificationCard'
 import NotificationFilters from '../components/notifications/NotificationFilters'
 
 function StudentNotificationsPage() {
-  const [notifications, setNotifications] = useState(
-    studentNotifications,
-  )
+  const { user } = useAuth()
+  const {
+    notifications,
+    counts,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification,
+    clearNotifications,
+  } = useNotifications(user)
   const [activeFilter, setActiveFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
-
-  // Calculate notification counts
-  const counts = useMemo(() => {
-    const unread = notifications.filter(
-      (notification) => !notification.isRead,
-    ).length
-
-    const read = notifications.length - unread
-
-    return {
-      all: notifications.length,
-      unread,
-      read,
-    }
-  }, [notifications])
 
   // Filter notifications
   const filteredNotifications = useMemo(() => {
@@ -59,39 +51,20 @@ function StudentNotificationsPage() {
       )
   }, [notifications, activeFilter, searchQuery])
 
-  // Mark one notification as read
   const handleMarkAsRead = (notificationId) => {
-    setNotifications((currentNotifications) =>
-      currentNotifications.map((notification) =>
-        notification.id === notificationId
-          ? { ...notification, isRead: true }
-          : notification,
-      ),
-    )
+    markAsRead(notificationId)
   }
 
-  // Mark all notifications as read
   const handleMarkAllAsRead = () => {
-    setNotifications((currentNotifications) =>
-      currentNotifications.map((notification) => ({
-        ...notification,
-        isRead: true,
-      })),
-    )
+    markAllAsRead()
   }
 
-  // Delete one notification
   const handleDelete = (notificationId) => {
-    setNotifications((currentNotifications) =>
-      currentNotifications.filter(
-        (notification) => notification.id !== notificationId,
-      ),
-    )
+    deleteNotification(notificationId)
   }
 
-  // Clear all notifications
   const handleClearAll = () => {
-    setNotifications([])
+    clearNotifications()
   }
 
   return (

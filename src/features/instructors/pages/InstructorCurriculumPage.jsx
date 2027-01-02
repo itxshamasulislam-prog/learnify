@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   BookOpen,
@@ -9,8 +9,8 @@ import {
 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 
-import { instructorCourses } from '../../../data/instructorDashboard'
-import { initialCurriculum } from '../../../data/instructorCurriculum'
+import supabase from '../../../lib/supabase'
+import instructorCourseService from '../services/instructorCourseService'
 
 import CurriculumSection from '../components/curriculum/CurriculumSection'
 import LessonForm from '../components/curriculum/LessonForm'
@@ -22,11 +22,56 @@ function InstructorCurriculumPage() {
 }
 
 function InstructorCurriculumContent({ slug }) {
-  const course = instructorCourses.find((item) => item.slug === slug)
+  const [course, setCourse] = useState(null)
+  const [sections, setSections] = useState([])
 
-  const [sections, setSections] = useState(() =>
-    JSON.parse(JSON.stringify(initialCurriculum[slug] || [])),
-  )
+  useEffect(() => {
+    let isMounted = true
+
+    const loadCurriculum = async () => {
+      const courseData = await instructorCourseService.getCourseBySlug(slug)
+      if (!isMounted) return
+
+      setCourse(courseData)
+
+      if (!courseData) return
+
+      const { data, error } = await supabase
+        .from('course_sections')
+        .select(`
+          id,title,position,
+          lessons(id,title,lesson_type,duration_seconds,video_url,document_url,description,is_preview,position)
+        `)
+        .eq('course_id', courseData.id)
+        .order('position')
+
+      if (!error) {
+        setSections((data || []).map((section) => ({
+          id: section.id,
+          title: section.title,
+          lessons: (section.lessons || [])
+            .sort((a, b) => a.position - b.position)
+            .map((lesson) => ({
+              id: lesson.id,
+              title: lesson.title,
+              type: lesson.lesson_type,
+              duration: lesson.duration_seconds
+                ? `${Math.floor(lesson.duration_seconds / 60)}:${String(lesson.duration_seconds % 60).padStart(2, '0')}`
+                : '',
+              videoUrl: lesson.video_url || '',
+              description: lesson.description || '',
+              isPreview: lesson.is_preview,
+            })),
+        })))
+      }
+    }
+
+    loadCurriculum()
+
+    return () => {
+      isMounted = false
+    }
+  }, [slug])
 
   const [activeSectionId, setActiveSectionId] = useState(null)
   const [editingLesson, setEditingLesson] = useState(null)
@@ -62,17 +107,35 @@ function InstructorCurriculumContent({ slug }) {
     return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`
   }, [sections])
 
-  const addSection = () => {
-    const newSection = {
-      id: Date.now(),
-      title: `New Section ${sections.length + 1}`,
-      lessons: [],
-    }
+  const addSection = async () => {
+    if (!course) return
 
-    setSections((previous) => [...previous, newSection])
+    const { data, error } = await supabase
+      .from('course_sections')
+      .insert({
+        course_id: course.id,
+        title: `New Section ${sections.length + 1}`,
+        position: sections.length,
+      })
+      .select('id,title,position')
+      .single()
+
+    if (error) return
+
+    setSections((previous) => [
+      ...previous,
+      { id: data.id, title: data.title, lessons: [] },
+    ])
   }
 
-  const renameSection = (sectionId, newTitle) => {
+  const renameSection = async (sectionId, newTitle) => {
+    const { error } = await supabase
+      .from('course_sections')
+      .update({ title: newTitle })
+      .eq('id', sectionId)
+
+    if (error) return
+
     setSections((previous) =>
       previous.map((section) =>
         section.id === sectionId
@@ -82,7 +145,14 @@ function InstructorCurriculumContent({ slug }) {
     )
   }
 
-  const deleteSection = (sectionId) => {
+  const deleteSection = async (sectionId) => {
+    const { error } = await supabase
+      .from('course_sections')
+      .delete()
+      .eq('id', sectionId)
+
+    if (error) return
+
     setSections((previous) =>
       previous.filter((section) => section.id !== sectionId),
     )
@@ -123,39 +193,111 @@ function InstructorCurriculumContent({ slug }) {
     setActiveSectionId(null)
   }
 
-  const saveLesson = (lessonData) => {
-    setSections((previous) =>
-      previous.map((section) => {
-        if (section.id !== activeSectionId) return section
+  const saveLesson = async (lessonData) => {
+    if (!course || !activeSectionId) return
 
-        if (editingLesson) {
-          return {
-            ...section,
-            lessons: section.lessons.map((lesson) =>
-              lesson.id === editingLesson.id
-                ? { ...lesson, ...lessonData }
-                : lesson,
-            ),
-          }
-        }
+    const section = sections.find((item) => item.id === activeSectionId)
+    const position = section
+      ? section.lessons.length
+      : 0
 
-        return {
-          ...section,
-          lessons: [
-            ...section.lessons,
-            {
-              ...lessonData,
-              id: Date.now(),
-            },
-          ],
-        }
-      }),
-    )
+    const payload = {
+      course_id: course.id,
+      section_id: activeSectionId,
+      title: lessonData.title,
+      lesson_type: lessonData.type,
+      video_url: lessonData.videoUrl || null,
+      document_url: null,
+      description: lessonData.description || null,
+      is_preview: Boolean(lessonData.isPreview),
+    }
+
+    if (lessonData.duration) {
+      const [minutes = 0, seconds = 0] = lessonData.duration
+        .split(':')
+        .map(Number)
+      payload.duration_seconds = minutes * 60 + seconds
+    }
+
+    if (editingLesson) {
+      const { data, error } = await supabase
+        .from('lessons')
+        .update(payload)
+        .eq('id', editingLesson.id)
+        .select('id,title,lesson_type,duration_seconds,video_url,description,is_preview,position')
+        .single()
+
+      if (error) return
+
+      setSections((previous) =>
+        previous.map((item) =>
+          item.id === activeSectionId
+            ? {
+                ...item,
+                lessons: item.lessons.map((lesson) =>
+                  lesson.id === editingLesson.id
+                    ? {
+                        id: data.id,
+                        title: data.title,
+                        type: data.lesson_type,
+                        duration: data.duration_seconds
+                          ? `${Math.floor(data.duration_seconds / 60)}:${String(data.duration_seconds % 60).padStart(2, '0')}`
+                          : '',
+                        videoUrl: data.video_url || '',
+                        description: data.description || '',
+                        isPreview: data.is_preview,
+                      }
+                    : lesson,
+                ),
+              }
+            : item,
+        ),
+      )
+    } else {
+      const { data, error } = await supabase
+        .from('lessons')
+        .insert({ ...payload, position })
+        .select('id,title,lesson_type,duration_seconds,video_url,description,is_preview,position')
+        .single()
+
+      if (error) return
+
+      setSections((previous) =>
+        previous.map((item) =>
+          item.id === activeSectionId
+            ? {
+                ...item,
+                lessons: [
+                  ...item.lessons,
+                  {
+                    id: data.id,
+                    title: data.title,
+                    type: data.lesson_type,
+                    duration: data.duration_seconds
+                      ? `${Math.floor(data.duration_seconds / 60)}:${String(data.duration_seconds % 60).padStart(2, '0')}`
+                      : '',
+                    videoUrl: data.video_url || '',
+                    description: data.description || '',
+                    isPreview: data.is_preview,
+                  },
+                ],
+              }
+            : item,
+        ),
+      )
+    }
 
     closeLessonForm()
   }
 
-  const deleteLesson = (sectionId, lessonId) => {
+  const deleteLesson = async (sectionId, lessonId) => {
+    const { error } = await supabase
+      .from('lessons')
+      .delete()
+      .eq('id', lessonId)
+
+    if (error) return
+
     setSections((previous) =>
       previous.map((section) =>
         section.id === sectionId
